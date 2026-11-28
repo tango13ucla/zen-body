@@ -11,8 +11,8 @@
     "client_mode": ["focus-existing", "auto"]
   },
   "orientation": "portrait-primary",
-  "background_color": "#F5F2EB",
-  "theme_color": "#F5F2EB",
+  "background_color": "#F2ECE0",
+  "theme_color": "#F2ECE0",
   "icons": [
     {
       "src": "./icon-192.png",
