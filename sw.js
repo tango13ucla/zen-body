@@ -1,6 +1,8 @@
-const CACHE_NAME = "zen-body-shell-v12";
+const CACHE_NAME = "zen-body-shell-v13";
 const IMMUTABLE_CACHE = "zen-immutable-v1";
-const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
+  "./icon-monochrome-192.png",
+  "./icon-monochrome-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
