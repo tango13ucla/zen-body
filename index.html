@@ -128,6 +128,7 @@
   }
   body::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 115;
+    contain: strict;
     opacity: var(--grain-op); mix-blend-mode: var(--grain-blend);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.14 0.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E");
     background-size: 220px 220px;
@@ -909,7 +910,13 @@
     .zen-shell.has-mini-bar .zb-ritual-list { margin-top: 10px; }
     .zen-shell.has-mini-bar .zb-ritual-row { min-height: 46px; padding: 7px 0; }
   }
-  
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -1345,7 +1352,15 @@ function closeModal(fromPop) {
   const mm = document.getElementById("app-modal");
   const mc = document.getElementById("modal-content");
   if (!mm || !mc || !mc.addEventListener) return;
-  let dragging = false, sy = 0, dy = 0, st = 0, rafId = 0;
+  const hasScrolledInner = (target) => {
+    let el = target;
+    while (el && el !== mc) {
+      if ((el.scrollHeight || 0) > (el.clientHeight || 0) + 2 && (el.scrollTop || 0) > 2) return true;
+      el = el.parentElement;
+    }
+    return (mc.scrollTop || 0) > 2;
+  };
+  let dragging = false, sy = 0, sx = 0, dy = 0, st = 0, rafId = 0, touchArmed = false;
   const applyDragFrame = () => {
     rafId = 0;
     if (!dragging) return;
@@ -1356,17 +1371,22 @@ function closeModal(fromPop) {
   mc.addEventListener("touchstart", e => {
     if (!mm.classList.contains("open") || !e.touches || e.touches.length !== 1) return;
     if (window.innerWidth > 859 && window.innerHeight > 520) return;
-    if ((mc.scrollTop || 0) > 2) return;
+    if (hasScrolledInner(e.target)) return;
     const tag = (e.target && e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea") return;
-    sy = e.touches[0].clientY; dy = 0; st = performance.now(); dragging = false;
+    sy = e.touches[0].clientY; sx = e.touches[0].clientX; dy = 0; st = performance.now(); dragging = false; touchArmed = true;
   }, { passive: true });
   mc.addEventListener("touchmove", e => {
-    if (!mm.classList.contains("open") || !e.touches || e.touches.length !== 1) return;
+    if (!touchArmed || !mm.classList.contains("open") || !e.touches || e.touches.length !== 1) return;
     if (window.innerWidth > 859 && window.innerHeight > 520) return;
     const curDy = e.touches[0].clientY - sy;
+    const curDx = e.touches[0].clientX - sx;
     if (!dragging) {
-      if ((mc.scrollTop || 0) > 2 || curDy < 10) return;
+      if (Math.abs(curDy) < 8 && Math.abs(curDx) < 8) return;
+      if (hasScrolledInner(e.target) || curDy < 10 || curDy <= Math.abs(curDx) * 1.15) {
+        touchArmed = false;
+        return;
+      }
       dragging = true;
       mc.classList.add("sheet-dragging");
       mm.classList.add("sheet-dragging");
@@ -1379,6 +1399,7 @@ function closeModal(fromPop) {
     }
   }, { passive: false });
   const endDrag = () => {
+    touchArmed = false;
     if (!dragging) return;
     dragging = false;
     if (rafId && typeof cancelAnimationFrame === "function") { cancelAnimationFrame(rafId); rafId = 0; }
@@ -1401,6 +1422,9 @@ function closeModal(fromPop) {
   };
   mc.addEventListener("touchend", endDrag, { passive: true });
   mc.addEventListener("touchcancel", endDrag, { passive: true });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && mm.classList.contains("open")) closeModal();
+  });
 })();
 
 (function bindInstantZbThumbTabs() {
