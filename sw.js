@@ -1,4 +1,4 @@
-const CACHE_NAME = "zen-body-shell-v10";
+const CACHE_NAME = "zen-body-shell-v11";
 const IMMUTABLE_CACHE = "zen-immutable-v1";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
