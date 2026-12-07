@@ -52,11 +52,11 @@
       linear-gradient(180deg, #D5E0EC 0%, #E4EBF1 14%, #F1EFE9 30%, #F5F1E8 56%, #F1EBE0 100%);
     --card-rim: rgba(255, 254, 250, 0.78);
     --sheet-shadow: 0 12px 34px rgba(15, 28, 46, 0.13), inset 0 1px 0 rgba(255, 254, 250, 0.80);
-    --grain-op: 0.068;
-    --grain-blend: multiply;
-    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    --sans-jp: "Noto Sans JP", "Hiragino Sans", "Noto Sans SC", sans-serif;
-    --serif: "Noto Serif SC", "Noto Serif JP", "Songti SC", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK SC", "Noto Serif CJK JP", Georgia, serif;
+    --grain-op: 0.042;
+    --grain-blend: normal;
+    --sans: "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+    --sans-jp: "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Noto Sans SC", sans-serif;
+    --serif: "Hiragino Mincho ProN", "Songti SC", "Yu Mincho", "Noto Serif CJK SC", "Noto Serif SC", "Noto Serif CJK JP", Georgia, serif;
   }
   /* Living Diurnal Four Lights (朝霧 / 雪晴 / 黄昏) */
   html[data-hasui-light="asa"] {
@@ -109,8 +109,8 @@
         linear-gradient(180deg, #142945 0%, #102036 18%, #0D1726 38%, #0B121D 68%, #090F19 100%);
       --card-rim: rgba(202, 222, 246, 0.12);
       --sheet-shadow: 0 18px 46px rgba(3, 8, 16, 0.58), inset 0 1px 0 rgba(202, 222, 246, 0.13);
-      --grain-op: 0.068;
-      --grain-blend: soft-light;
+      --grain-op: 0.030;
+      --grain-blend: normal;
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -128,8 +128,8 @@
   }
   body::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 115;
-    contain: strict;
-    opacity: var(--grain-op); mix-blend-mode: var(--grain-blend);
+    contain: strict; transform: translateZ(0); backface-visibility: hidden;
+    opacity: var(--grain-op);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.14 0.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E");
     background-size: 220px 220px;
   }
@@ -435,12 +435,12 @@
     padding: 0 0 10px;
   }
   .zb-stage::-webkit-scrollbar { display: none; }
-  .zb-panel { display: none; flex-direction: column; flex: 1; min-height: 100%; contain: layout style; will-change: transform, opacity; }
+  .zb-panel { display: none; flex-direction: column; flex: 1; min-height: 100%; contain: layout style; }
   .zb-panel.active { display: flex; }
-  .zb-panel.zb-slide-r { animation: zbSlideR 0.23s cubic-bezier(0.22, 1, 0.36, 1); }
-  .zb-panel.zb-slide-l { animation: zbSlideL 0.23s cubic-bezier(0.22, 1, 0.36, 1); }
-  @keyframes zbSlideR { from { opacity: 0.28; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
-  @keyframes zbSlideL { from { opacity: 0.28; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+  .zb-panel.zb-slide-r { will-change: transform, opacity; animation: zbSlideR 0.15s cubic-bezier(0.22, 1, 0.36, 1); }
+  .zb-panel.zb-slide-l { will-change: transform, opacity; animation: zbSlideL 0.15s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes zbSlideR { from { opacity: 0.90; transform: translate3d(7px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+  @keyframes zbSlideL { from { opacity: 0.90; transform: translate3d(-7px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 
   /* Generous Zen Ma (余白) floating the single focal decision cleanly into the right-thumb arc */
   .zb-ma { flex: 1 1 36px; min-height: 20px; max-height: 92px; }
@@ -3503,7 +3503,8 @@ window.ZB = (function() {
     if (lk) lk.style.display = "none";
     if (ap) ap.style.display = "flex";
     bindGesturesOnce();
-    setTimeout(() => positionSubBar(true), 20);
+    positionSubBar(true);
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => positionSubBar(true));
   }
 
   async function onEnter() {
@@ -3843,20 +3844,21 @@ window.ZB = (function() {
       const prev = SUB_ORDER.indexOf(SUBTAB), next = SUB_ORDER.indexOf(t);
       const dir = dirHint || (next > prev ? 1 : -1);
       SUBTAB = t;
+      const st = ge("zb-stage");
+      if (st) st.scrollTop = 0;
       document.querySelectorAll(".zb-subtab, .thumb-tab").forEach(b => b.classList.toggle("active", b.dataset.zbt === t)); if (typeof positionThumbNavBar === "function") positionThumbNavBar(false);
+      const slideCls = dir > 0 ? "zb-slide-r" : "zb-slide-l";
       SUB_ORDER.forEach(k => {
         const el = ge("zb-p-" + k);
         if (!el) return;
         el.classList.remove("zb-slide-r", "zb-slide-l");
         el.style.transform = ""; el.style.transition = "";
         el.classList.toggle("active", k === t);
-        if (k === t) el.classList.add(dir > 0 ? "zb-slide-r" : "zb-slide-l");
+        if (k === t) {
+          el.classList.add(slideCls);
+          setTimeout(() => { if (el) el.classList.remove("zb-slide-r", "zb-slide-l"); }, 180);
+        }
       });
-      const st = ge("zb-stage");
-      if (st) {
-        if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { st.scrollTop = 0; });
-        else st.scrollTop = 0;
-      }
       if (t === "body") renderChart();
       positionSubBar(false);
     },
