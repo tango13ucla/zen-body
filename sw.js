@@ -1,4 +1,4 @@
-const CACHE_NAME = "zen-body-shell-v14";
+const CACHE_NAME = "zen-body-shell-v15";
 const IMMUTABLE_CACHE = "zen-immutable-v1";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./icon-monochrome-192.png",
@@ -85,20 +85,33 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith("/") ||
     url.pathname.endsWith("/index.html");
 
-  // Stale-While-Revalidate for 0ms instant native-like launch + silent ETag-validated refresh
+  // Fast Network-First (2.2s timeout -> offline cache fallback) for HTML doc nav; SWR for static manifest/icons
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const matchKey = isDocNav ? "./index.html" : req;
-      const cached = await cache.match(matchKey, { ignoreSearch: isDocNav });
-
       const networkFetch = fetch(isDocNav ? "./index.html" : req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.status === 200) {
             cache.put(matchKey, res.clone()).catch(() => {});
+            if (isDocNav) cache.put("./", res.clone()).catch(() => {});
+            return res;
           }
-          return res;
+          return null;
         })
         .catch(() => null);
+      const cached = await cache.match(matchKey, { ignoreSearch: isDocNav });
+      if (isDocNav) {
+        if (!cached) {
+          const fresh = await networkFetch;
+          if (fresh) return fresh;
+          return fetch(req);
+        }
+        const timer = new Promise((resolve) => setTimeout(() => resolve(null), 2200));
+        const winner = await Promise.race([networkFetch, timer]);
+        if (winner) return winner;
+        event.waitUntil(networkFetch);
+        return cached;
+      }
 
       if (cached) {
         event.waitUntil(networkFetch);
