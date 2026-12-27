@@ -985,11 +985,10 @@
           </div>
 
           <div class="zb-aux-row">
-            <button type="button" class="zb-btn-quiet" id="zb-pelo-link" onclick="ZB.openPeloGuide()">安排详情 ›</button>
+            <span class="zb-week-quiet" id="zb-week-txt"></span>
             <div class="zb-aux-grp">
               <button type="button" class="zb-btn-quiet" id="zb-radio-link" style="display:none;" onclick="window.open('https://tango13ucla.github.io/n3-audio-tutor/?mode=radio','_blank','noopener')">配《锵锵》听 ↗</button>
               <button type="button" class="zb-btn-quiet" id="zb-alt-btn" style="display:none;" onclick="ZB.logCardio('recovery')"></button>
-              <span class="zb-week-quiet" id="zb-week-txt"></span>
             </div>
           </div>
 
@@ -1145,12 +1144,10 @@
           <div class="zb-kpis" id="zb-kpis"></div>
           <button type="button" class="zb-ledger-pz" id="zb-ledger-pz" onclick="ZB.openPZList()"></button>
           <div class="zb-ledger-list" id="zb-lrows"></div>
-          <div class="zb-sync-foot">
+          <div class="zb-sync-foot" id="zb-sync-foot" style="display:none;">
             <div class="zb-sync-left">
-              <span id="zb-sync-txt">加密同步就绪</span>
               <button type="button" class="zb-btn-quiet" id="zb-gaps-btn" style="display:none; padding:4px 0; font-size:12.5px;" onclick="ZB.openGapsGuide()"></button>
             </div>
-            <button type="button" class="zb-btn-quiet" onclick="ZB.syncNow()">同步</button>
           </div>
         </div>
       </div>
@@ -3045,9 +3042,11 @@ window.ZB = (function() {
     }
 
     if (ge("zb-title")) ge("zb-title").textContent = plan.title;
-    if (ge("zb-pelo-short")) ge("zb-pelo-short").textContent = plan.shortLine || "";
-    const plk = ge("zb-pelo-link"), prw = ge("zb-pelo-row");
-    if (plk) { plk.style.display = (plan.guide && plan.linkText) ? "inline-flex" : "none"; plk.textContent = plan.linkText || ""; }
+    if (ge("zb-pelo-short")) {
+      const sh = plan.shortLine || "";
+      ge("zb-pelo-short").textContent = (plan.guide && sh) ? `${sh} ›` : sh;
+    }
+    const prw = ge("zb-pelo-row");
     if (prw) prw.style.pointerEvents = plan.guide ? "auto" : "none";
 
     const mb = ge("zb-main-btn");
@@ -3059,14 +3058,14 @@ window.ZB = (function() {
     const ab = ge("zb-alt-btn"), wt = ge("zb-week-txt");
     LAST_HAS_ALT = !!(plan.altAction && plan.altAction.label);
     LAST_RADIO_ELIGIBLE = !!(plan.isPZMain || plan.actionType === "z2_swap" || plan.actionType === "light_ride");
-    if (ab && wt) {
+    if (wt) wt.textContent = `本周 球${plan.wk.bbH} · 骑${plan.wk.pM} · 引体${plan.wk.puR}`;
+    if (ab) {
       if (LAST_HAS_ALT) {
         ab.style.display = "inline-flex";
         ab.textContent = plan.altAction.label;
         ab.className = "zb-btn-quiet" + (plan.altAction.active ? " active" : "");
       } else {
         ab.style.display = "none";
-        wt.textContent = `本周 球${plan.wk.bbH} · 骑${plan.wk.pM} · 引体${plan.wk.puR}`;
       }
     }
     syncMiniVisibility();
@@ -3215,12 +3214,13 @@ window.ZB = (function() {
       }
       lr.innerHTML = rh;
     }
-    const gb = ge("zb-gaps-btn");
+    const gb = ge("zb-gaps-btn"), sf = ge("zb-sync-foot");
     const gs = (ST.vitals && ST.vitals.gaps) || [];
     if (gb) {
       if (gs.length) { gb.style.display = "inline-flex"; gb.textContent = `待补通 ${gs.length} 项 ›`; }
       else { gb.style.display = "none"; }
     }
+    if (sf) sf.style.display = gs.length ? "flex" : "none";
     const vo2Tag = vt.vo2 ? ` · 摄氧量 ${vt.vo2}` : "";
     if (ge("zb-sync-txt")) ge("zb-sync-txt").textContent = (SYNC_NOTE || (vt.last_drive_sync ? `已同步 ${vt.last_drive_sync}` : "加密同步就绪")) + vo2Tag;
     if (typeof renderStandaloneHorizon === "function") renderStandaloneHorizon();
@@ -3596,10 +3596,7 @@ window.ZB = (function() {
           return `<div class="${cls}"${foldAttr}><div class="zb-guide-k"><span>${escapeHtml(it.k)}</span>${chev}</div><div class="zb-guide-v">${escapeHtml(it.v)}</div>${it.sub ? `<div class="zb-guide-sub">${escapeHtml(it.sub)}</div>` : ""}</div>`;
         }).join("")}
       </div>
-      ${extraLinksHtml ? `<div class="zb-modal-links">${extraLinksHtml}</div>` : ""}
-      <div class="dock-row">
-        <button type="button" class="sumi-btn" onclick="closeModal()">知道了</button>
-      </div>`;
+      ${extraLinksHtml ? `<div class="zb-modal-links">${extraLinksHtml}</div>` : ""}`;
     showAppModal();
   }
 
@@ -3663,10 +3660,7 @@ window.ZB = (function() {
         <div class="zb-pz-prog-track"><div class="zb-pz-prog-fill" style="width:${Math.max(progDone ? 4 : 0, progPct)}%;"></div></div>
       </div>
       <p class="zb-pz-note">${escapeHtml(paceNote)}</p>
-      <div class="zb-pz-list" id="zb-pz-list-scroll">${rowsHtml}</div>
-      <div class="dock-row">
-        <button type="button" class="sumi-btn" onclick="closeModal()">返回</button>
-      </div>`;
+      <div class="zb-pz-list" id="zb-pz-list-scroll">${rowsHtml}</div>`;
     showAppModal();
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(() => {
@@ -3712,19 +3706,8 @@ window.ZB = (function() {
         <button type="button" class="zb-sheet-pill ${sub === "sleep" ? "active is-ochre" : ""}" onclick="ZB.pickState('tired','sleep',false)">没睡好</button>
         <button type="button" class="zb-sheet-pill ${sub === "sore" ? "active is-red" : ""}" onclick="ZB.pickState('tired','sore',false)">腿酸发沉</button>
       </div>` : "";
-    const installRow = !isStandaloneApp()
-      ? `<div class="install-app-row" id="install-app-row">
-           <div class="install-app-copy">
-             <div class="install-app-title">安装到主屏幕</div>
-             <div class="install-app-sub">去掉浏览器地址栏，全屏更像原生 App</div>
-           </div>
-           <button type="button" class="install-app-btn" onclick="triggerPwaInstall()">安装</button>
-         </div>
-         <div class="install-app-hint" id="install-app-hint" style="display:none;"></div>`
-      : "";
     mc.innerHTML = `
       <h3 class="modal-h">今日状态</h3>
-      <p class="zb-sheet-sub">按真实体感或行程轻点一下，今日安排自动重算。</p>
       <div class="zb-sheet-list">
         <div class="zb-sheet-block">
           <button type="button" class="zb-sheet-row ${firstActive ? "active" : ""}" onclick="ZB.pickState('normal','',false)">
@@ -3765,10 +3748,6 @@ window.ZB = (function() {
             ${st === "rest" ? `<span class="zb-sheet-check">${CTA_CHECK_SVG}</span>` : ""}
           </button>
         </div>
-      </div>
-      ${installRow}
-      <div class="dock-row">
-        <button type="button" class="sumi-btn" onclick="closeModal()">完成</button>
       </div>`;
     showAppModal();
   }
